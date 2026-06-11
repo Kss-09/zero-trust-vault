@@ -1,0 +1,37 @@
+spring:
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/vaultdb
+    username: postgres
+    password: Ks2005
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+    show-sql: true
+
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+
+jwt:
+  secret: change-this-secret-before-production
+  access-token-expiration: 900000
+  refresh-token-expiration: 604800000
+
+minio:
+  endpoint: http://localhost:9000
+  access-key: admin
+  secret-key: password123
+  bucket-name: vault-files
+
+cors:
+  allowed-origins:
+    - http://localhost:5173
