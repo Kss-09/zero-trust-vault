@@ -29,6 +29,9 @@ public class User {
     @Column(name = "mfa_enabled")
     private Boolean mfaEnabled;
 
+    @Column(name = "totp_secret")
+    private String totpSecret;
+
     @Column(nullable = false)
     private String salt;
 

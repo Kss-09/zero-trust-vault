@@ -19,8 +19,7 @@ public class JwtService {
     @Value("${jwt.access-token-expiration}")
     private long accessTokenExpiration;
 
-    public JwtService(
-            @Value("${jwt.secret}") String secret) {
+    public JwtService(@Value("${jwt.secret}") String secret) {
 
         this.key =
                 Keys.hmacShaKeyFor(
@@ -46,18 +45,13 @@ public class JwtService {
                 .compact();
     }
 
-    public UUID extractUserId(String token) {
-
-        Claims claims =
-                Jwts.parser()
-                        .verifyWith(key)
-                        .build()
-                        .parseSignedClaims(token)
-                        .getPayload();
-
-        return UUID.fromString(
-                claims.getSubject());
-    }
+   public Claims extractClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+   }
 
     public boolean isValid(String token) {
 

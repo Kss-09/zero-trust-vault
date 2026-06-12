@@ -1,13 +1,11 @@
 package com.zerotrust.vault.service;
 
-import com.zerotrust.vault.dto.auth.AuthResponse;
-import com.zerotrust.vault.dto.auth.LoginRequest;
-import com.zerotrust.vault.dto.auth.RegisterRequest;
-import com.zerotrust.vault.dto.auth.RegisterResponse;
+import com.zerotrust.vault.dto.auth.*;
 import com.zerotrust.vault.entity.RefreshToken;
 import com.zerotrust.vault.entity.User;
 import com.zerotrust.vault.repository.RefreshTokenRepository;
 import com.zerotrust.vault.repository.UserRepository;
+import com.zerotrust.vault.security.CurrentUserUtil;
 import com.zerotrust.vault.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -27,6 +25,7 @@ public class AuthService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
+    private final MfaService mfaService;
 
     public RegisterResponse register(RegisterRequest request) {
 
@@ -114,9 +113,21 @@ public class AuthService {
 
         refreshTokenRepository.save(entity);
 
+        if(Boolean.TRUE.equals(
+                user.getMfaEnabled())) {
+
+            return new AuthResponse(
+                    null,
+                    null,
+                    true
+            );
+        }
+
         return new AuthResponse(
                 accessToken,
-                refreshToken);
+                refreshToken,
+                false
+        );
     }
 
     public AuthResponse refresh(
@@ -144,6 +155,118 @@ public class AuthService {
 
         return new AuthResponse(
                 accessToken,
-                refreshToken);
+                refreshToken,
+                false);
+    }
+
+    public SaltResponse getSalt(String email){
+        return userRepository
+                .findByEmail(email)
+                .map(user -> new SaltResponse(
+                        user.getSalt()))
+                .orElseGet(() ->
+                        new SaltResponse("FAKE_SALT_FOR_UNKNOWN_USER"));
+    }
+
+    public void logout(
+            String refreshToken) {
+
+        String hash =
+                hashToken(refreshToken);
+
+        refreshTokenRepository
+                .findByTokenHash(hash)
+                .ifPresent(token -> {
+
+                    token.setRevoked(true);
+
+                    refreshTokenRepository
+                            .save(token);
+                });
+    }
+
+    public MfaSetupResponse setupMfa() {
+
+        User user =
+                userRepository.findById(
+                                CurrentUserUtil.getUserId())
+                        .orElseThrow();
+
+        String secret =
+                mfaService.generateSecret();
+
+        user.setTotpSecret(secret);
+
+        userRepository.save(user);
+
+        String qrUrl =
+                "otpauth://totp/ZeroTrustVault:"
+                        + user.getEmail()
+                        + "?secret="
+                        + secret
+                        + "&issuer=ZeroTrustVault";
+
+        return new MfaSetupResponse(
+                secret,
+                qrUrl
+        );
+    }
+
+    public void verifyMfa(
+            Integer code) {
+
+        User user =
+                userRepository.findById(
+                                CurrentUserUtil.getUserId())
+                        .orElseThrow();
+
+        boolean valid =
+                mfaService.verify(
+                        user.getTotpSecret(),
+                        code);
+
+        if (!valid) {
+            throw new RuntimeException(
+                    "Invalid MFA code");
+        }
+
+        user.setMfaEnabled(true);
+
+        userRepository.save(user);
+    }
+
+    public AuthResponse completeMfaLogin(
+            MfaLoginRequest request) {
+
+        User user =
+                userRepository.findByEmail(
+                                request.email())
+                        .orElseThrow();
+
+        boolean valid =
+                mfaService.verify(
+                        user.getTotpSecret(),
+                        request.code());
+
+        if(!valid) {
+
+            throw new RuntimeException(
+                    "Invalid MFA code");
+        }
+
+        String accessToken =
+                jwtService.generateAccessToken(
+                        user.getId(),
+                        user.getEmail());
+
+        String refreshToken =
+                UUID.randomUUID()
+                        .toString();
+
+        return new AuthResponse(
+                accessToken,
+                refreshToken,
+                false
+        );
     }
 }
