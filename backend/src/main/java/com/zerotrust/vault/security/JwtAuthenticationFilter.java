@@ -1,12 +1,18 @@
 package com.zerotrust.vault.security;
 
-import jakarta.servlet.*;
+import io.jsonwebtoken.Claims;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -31,7 +37,28 @@ public class JwtAuthenticationFilter
             String token =
                     authHeader.substring(7);
 
-            jwtService.isValid(token);
+            if (jwtService.isValid(token)) {
+
+                Claims claims =
+                        jwtService.extractClaims(token);
+
+                JwtUserPrincipal principal =
+                        new JwtUserPrincipal(
+                                UUID.fromString(
+                                        claims.getSubject()),
+                                claims.get("email", String.class));
+
+                UsernamePasswordAuthenticationToken
+                        authentication =
+                        new UsernamePasswordAuthenticationToken(
+                                principal,
+                                null,
+                                AuthorityUtils.NO_AUTHORITIES);
+
+                SecurityContextHolder
+                        .getContext()
+                        .setAuthentication(authentication);
+            }
         }
 
         filterChain.doFilter(

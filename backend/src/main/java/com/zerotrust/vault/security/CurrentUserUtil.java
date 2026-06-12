@@ -11,13 +11,25 @@ public class CurrentUserUtil {
 
     public static UUID getUserId() {
 
-        Object principal =
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication()
-                        .getPrincipal();
+        JwtUserPrincipal principal =
+                (JwtUserPrincipal)
+                        SecurityContextHolder
+                                .getContext()
+                                .getAuthentication()
+                                .getPrincipal();
 
-        return UUID.fromString(
-                principal.toString());
+        return principal.userId();
+    }
+
+    public static String getEmail() {
+
+        JwtUserPrincipal principal =
+                (JwtUserPrincipal)
+                        SecurityContextHolder
+                                .getContext()
+                                .getAuthentication()
+                                .getPrincipal();
+
+        return principal.email();
     }
 }

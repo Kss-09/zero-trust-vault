@@ -5,6 +5,7 @@ import com.zerotrust.vault.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -38,5 +39,49 @@ public class AuthController {
 
         return authService.refresh(
                 request.refreshToken());
+    }
+
+    @GetMapping("/salt")
+    public SaltResponse getSalt(@RequestParam String email){
+        return authService.getSalt(email);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @RequestBody LogoutRequest request) {
+
+        authService.logout(
+                request.refreshToken());
+
+        return ResponseEntity.ok()
+                .build();
+    }
+
+    @GetMapping("/mfa/setup")
+    public MfaSetupResponse setupMfa() {
+
+        return authService.setupMfa();
+    }
+
+    @PostMapping("/mfa/verify")
+    public ResponseEntity<Void> verifyMfa(
+            @RequestBody
+            MfaVerifyRequest request) {
+
+        authService.verifyMfa(
+                request.code());
+
+        return ResponseEntity.ok()
+                .build();
+    }
+
+    @PostMapping("/mfa/login")
+    public AuthResponse completeMfaLogin(
+            @RequestBody
+            MfaLoginRequest request) {
+
+        return authService
+                .completeMfaLogin(
+                        request);
     }
 }

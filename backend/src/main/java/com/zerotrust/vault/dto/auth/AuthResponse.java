@@ -3,6 +3,7 @@ package com.zerotrust.vault.dto.auth;
 
 public record AuthResponse(
         String accessToken,
-        String refreshToken
+        String refreshToken,
+        boolean mfaRequired
 ) {
 }
