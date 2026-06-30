@@ -1,9 +1,11 @@
 spring:
+  profiles:
+    active: dev
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/vaultdb
-    username: postgres
-    password: Ks2005
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
 
   jpa:
     hibernate:
@@ -22,16 +24,13 @@ server:
   port: 8080
 
 jwt:
-  secret: change-this-secret-before-production
+  secret: ${JWT_SECRET}
   access-token-expiration: 900000
   refresh-token-expiration: 604800000
 
 minio:
-  endpoint: http://localhost:9000
-  access-key: admin
-  secret-key: password123
+  endpoint: ${MINIO_ENDPOINT}
+  access-key: ${MINIO_ACCESS_KEY}
+  secret-key: ${MINIO_SECRET_KEY}
   bucket-name: vault-files
 
-cors:
-  allowed-origins:
-    - http://localhost:5173
