@@ -9,8 +9,8 @@ export async function register(data) {
             `${API}/auth/register`,
             data
         );
-
-    return response.data;
+    console.log(response.data);
+    return response.data.data;
 }
 
 export async function login(data) {
@@ -21,7 +21,7 @@ export async function login(data) {
             data
         );
 
-    return response.data;
+    return response.data.data;
 }
 
 export async function mfaLogin(data) {
@@ -32,7 +32,7 @@ export async function mfaLogin(data) {
             data
         );
 
-    return response.data;
+    return response.data.data;
 }
 
 export async function getSalt(email) {
@@ -45,5 +45,5 @@ export async function getSalt(email) {
             }
         );
 
-    return response.data;
+    return response.data.data;
 }

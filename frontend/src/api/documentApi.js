@@ -20,7 +20,7 @@ export async function uploadDocument(
             }
         );
 
-    return response.data;
+    return response.data.data;
 }
 
 export async function getDocuments(
@@ -38,7 +38,7 @@ export async function getDocuments(
             }
         );
 
-    return response.data;
+    return response.data.data;
 }
 
 export async function getMetadata(
@@ -57,7 +57,7 @@ export async function getMetadata(
             }
         );
 
-    return response.data;
+    return response.data.data;
 }
 
 export async function downloadDocument(

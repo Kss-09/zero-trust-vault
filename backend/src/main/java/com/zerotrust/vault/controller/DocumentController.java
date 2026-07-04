@@ -1,5 +1,6 @@
 package com.zerotrust.vault.controller;
 
+import com.zerotrust.vault.dto.common.ApiResponse;
 import com.zerotrust.vault.dto.document.DocumentMetadataResponse;
 import com.zerotrust.vault.dto.document.DocumentResponse;
 import com.zerotrust.vault.dto.document.UploadResponse;
@@ -17,7 +18,7 @@ import java.io.InputStream;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/documents")
+@RequestMapping("/api/documents")
 @Tag(name = "Documents")
 @RequiredArgsConstructor
 public class DocumentController {
@@ -30,14 +31,14 @@ public class DocumentController {
     }
 
     @GetMapping("/{id}/metadata")
-    public DocumentMetadataResponse metadata(
+    public ApiResponse<DocumentMetadataResponse> metadata(
 
             @PathVariable UUID id,
             HttpServletRequest request) {
 
-        return documentService.getMetadata(
+        return ApiResponse.success("Metadata fetched", documentService.getMetadata(
                 id,
-                request);
+                request));
     }
 
     @GetMapping("/{id}/download")
@@ -59,25 +60,25 @@ public class DocumentController {
                 .body(bytes);
     }
 
-    @DeleteMapping("/{id}")
-    @Operation(summary = "Delete Document")
-    public ResponseEntity<Void> delete(
-
-            @PathVariable UUID id,
-            HttpServletRequest request)
-            throws Exception {
-
-        documentService.deleteDocument(
-                id,
-                request);
-
-        return ResponseEntity.noContent()
-                .build();
-    }
+//    @DeleteMapping("/{id}")
+//    @Operation(summary = "Delete Document")
+//    public ResponseEntity<Void> delete(
+//
+//            @PathVariable UUID id,
+//            HttpServletRequest request)
+//            throws Exception {
+//
+//        documentService.deleteDocument(
+//                id,
+//                request);
+//
+//        return ResponseEntity.noContent()
+//                .build();
+//    }
 
     @GetMapping
     @Operation(summary = "List Document")
-    public Page<DocumentResponse> listDocuments(
+    public ApiResponse<Page<DocumentResponse>> listDocuments(
 
             @RequestParam(defaultValue = "0")
             int page,
@@ -85,14 +86,14 @@ public class DocumentController {
             @RequestParam(defaultValue = "10")
             int size) {
 
-        return documentService.listDocuments(
+        return ApiResponse.success("Documents fetched", documentService.listDocuments(
                 page,
-                size);
+                size));
     }
 
     @PostMapping("/upload")
     @Operation(summary = "Upload Document")
-    public UploadResponse upload(
+    public ApiResponse<UploadResponse> upload(
             @RequestParam MultipartFile file,
             @RequestParam String encryptedAesKey,
             @RequestParam String keyIv,
@@ -104,20 +105,16 @@ public class DocumentController {
             throws Exception {
         System.out.println("Upload endpoint reached");
 
-        try {
-            return documentService.uploadDocument(
-                    file,
-                    encryptedAesKey,
-                    keyIv,
-                    iv,
-                    checksum,
-                    fileName,
-                    mimeType,
-                    request);
+        UploadResponse response = documentService.uploadDocument(
+                file,
+                encryptedAesKey,
+                keyIv,
+                iv,
+                checksum,
+                fileName,
+                mimeType,
+                request);
 
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw e;
-        }
+        return ApiResponse.success("File uploaded successfully", response);
     }
 }
