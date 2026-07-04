@@ -39,6 +39,7 @@ export default function LoginPage() {
                     email,
                     password
                 });
+            console.log(response);
 
             if (
                 response.mfaRequired

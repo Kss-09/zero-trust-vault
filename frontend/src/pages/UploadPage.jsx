@@ -136,7 +136,6 @@ export default function UploadPage() {
                 file.type
             );
 
-            console.log("Access Token:", accessToken);
             await uploadDocument(
                 formData,
                 accessToken

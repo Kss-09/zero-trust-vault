@@ -1,10 +1,14 @@
 package com.zerotrust.vault.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.http.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,8 +20,10 @@ import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-public class JwtAuthenticationFilter
-        extends OncePerRequestFilter {
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final JwtService jwtService;
 
@@ -28,44 +34,42 @@ public class JwtAuthenticationFilter
             FilterChain filterChain)
             throws ServletException, IOException {
 
-        String authHeader =
-                request.getHeader("Authorization");
+        String authHeader = request.getHeader("Authorization");
 
-        if (authHeader != null &&
-                authHeader.startsWith("Bearer ")) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
 
-            String token =
-                    authHeader.substring(7);
-            System.out.println("Token: " + token);
-            System.out.println("Valid: " + jwtService.isValid(token));
+            String token = authHeader.substring(7);
 
-            if (jwtService.isValid(token)) {
+            try {
 
-                Claims claims =
-                        jwtService.extractClaims(token);
-                System.out.println("Subject: " + claims.getSubject());
+                Claims claims = jwtService.extractClaims(token);
 
                 JwtUserPrincipal principal =
                         new JwtUserPrincipal(
-                                UUID.fromString(
-                                        claims.getSubject()),
-                                claims.get("email", String.class));
+                                UUID.fromString(claims.getSubject()),
+                                claims.get("email", String.class)
+                        );
 
-                UsernamePasswordAuthenticationToken
-                        authentication =
+                UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 principal,
                                 null,
-                                AuthorityUtils.NO_AUTHORITIES);
+                                AuthorityUtils.NO_AUTHORITIES
+                        );
 
-                SecurityContextHolder
-                        .getContext()
+                SecurityContextHolder.getContext()
                         .setAuthentication(authentication);
+
+                log.debug("Authenticated user: {}", principal.email());
+
+            } catch (JwtException | IllegalArgumentException ex) {
+
+                log.warn("Invalid or expired JWT");
+
+                SecurityContextHolder.clearContext();
             }
         }
 
-        filterChain.doFilter(
-                request,
-                response);
+        filterChain.doFilter(request, response);
     }
 }
