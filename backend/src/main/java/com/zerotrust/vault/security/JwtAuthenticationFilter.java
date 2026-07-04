@@ -36,11 +36,14 @@ public class JwtAuthenticationFilter
 
             String token =
                     authHeader.substring(7);
+            System.out.println("Token: " + token);
+            System.out.println("Valid: " + jwtService.isValid(token));
 
             if (jwtService.isValid(token)) {
 
                 Claims claims =
                         jwtService.extractClaims(token);
+                System.out.println("Subject: " + claims.getSubject());
 
                 JwtUserPrincipal principal =
                         new JwtUserPrincipal(

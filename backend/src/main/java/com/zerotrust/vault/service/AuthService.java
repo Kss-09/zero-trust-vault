@@ -3,6 +3,10 @@ package com.zerotrust.vault.service;
 import com.zerotrust.vault.dto.auth.*;
 import com.zerotrust.vault.entity.RefreshToken;
 import com.zerotrust.vault.entity.User;
+import com.zerotrust.vault.exception.ResourceAlreadyExistsException;
+import com.zerotrust.vault.exception.custom.BadRequestException;
+import com.zerotrust.vault.exception.custom.ResourceNotFoundException;
+import com.zerotrust.vault.exception.custom.UnauthorizedException;
 import com.zerotrust.vault.repository.RefreshTokenRepository;
 import com.zerotrust.vault.repository.UserRepository;
 import com.zerotrust.vault.security.CurrentUserUtil;
@@ -10,7 +14,8 @@ import com.zerotrust.vault.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;
@@ -26,11 +31,13 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtService jwtService;
     private final MfaService mfaService;
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     public RegisterResponse register(RegisterRequest request) {
 
+        log.info("Registration attempt for {}", request.email());
         if (userRepository.existsByEmail(request.email())) {
-            throw new RuntimeException("Email already exists");
+            throw new ResourceAlreadyExistsException("Email already exists");
         }
 
         byte[] saltBytes = new byte[32];
@@ -49,7 +56,7 @@ public class AuthService {
                 .build();
 
         var saved = userRepository.save(user);
-
+        log.info("User registered successfully: {}", saved.getEmail());
         return new RegisterResponse(
                 saved.getId(),
                 saved.getEmail()
@@ -77,19 +84,19 @@ public class AuthService {
 
     public AuthResponse login(
             LoginRequest request) {
-
+        log.info("Login attempt for {}", request.email());
         User user =
                 userRepository.findByEmail(
                                 request.email())
                         .orElseThrow(
-                                () -> new RuntimeException(
+                                () -> new UnauthorizedException(
                                         "Invalid credentials"));
 
         if (!passwordEncoder.matches(
                 request.password(),
                 user.getPasswordHash())) {
-
-            throw new RuntimeException(
+            log.warn("Invalid login attempt for {}", request.email());
+            throw new UnauthorizedException(
                     "Invalid credentials");
         }
 
@@ -115,14 +122,14 @@ public class AuthService {
 
         if(Boolean.TRUE.equals(
                 user.getMfaEnabled())) {
-
+            log.info("MFA required for {}", user.getEmail());
             return new AuthResponse(
                     null,
                     null,
                     true
             );
         }
-
+        log.info("User {} logged in successfully", user.getEmail());
         return new AuthResponse(
                 accessToken,
                 refreshToken,
@@ -132,7 +139,7 @@ public class AuthService {
 
     public AuthResponse refresh(
             String refreshToken) {
-
+        log.info("Refresh token request received");
         String hash =
                 hashToken(refreshToken);
 
@@ -140,11 +147,12 @@ public class AuthService {
                 refreshTokenRepository
                         .findByTokenHash(hash)
                         .orElseThrow(
-                                () -> new RuntimeException(
+                                () -> new UnauthorizedException(
                                         "Invalid refresh token"));
 
         if (token.getRevoked()) {
-            throw new RuntimeException(
+            log.warn("Revoked refresh token used");
+            throw new UnauthorizedException(
                     "Refresh token revoked");
         }
 
@@ -153,6 +161,7 @@ public class AuthService {
                         token.getUser().getId(),
                         token.getUser().getEmail());
 
+        log.info("Access token refreshed for {}", token.getUser().getEmail());
         return new AuthResponse(
                 accessToken,
                 refreshToken,
@@ -179,7 +188,7 @@ public class AuthService {
                 .ifPresent(token -> {
 
                     token.setRevoked(true);
-
+                    log.info("User {} logged out", token.getUser().getEmail());
                     refreshTokenRepository
                             .save(token);
                 });
@@ -190,7 +199,10 @@ public class AuthService {
         User user =
                 userRepository.findById(
                                 CurrentUserUtil.getUserId())
-                        .orElseThrow();
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException("User not found"));
+        log.info("MFA setup initiated for {}",
+                user.getEmail());
 
         String secret =
                 mfaService.generateSecret();
@@ -198,6 +210,7 @@ public class AuthService {
         user.setTotpSecret(secret);
 
         userRepository.save(user);
+        log.info("MFA secret generated for {}", user.getEmail());
 
         String qrUrl =
                 "otpauth://totp/ZeroTrustVault:"
@@ -218,7 +231,8 @@ public class AuthService {
         User user =
                 userRepository.findById(
                                 CurrentUserUtil.getUserId())
-                        .orElseThrow();
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException("User not found"));
 
         boolean valid =
                 mfaService.verify(
@@ -226,22 +240,26 @@ public class AuthService {
                         code);
 
         if (!valid) {
-            throw new RuntimeException(
+            log.warn("Invalid MFA verification for {}", user.getEmail());
+            throw new BadRequestException(
                     "Invalid MFA code");
         }
 
         user.setMfaEnabled(true);
 
         userRepository.save(user);
+        log.info("MFA enabled for {}", user.getEmail());
     }
 
     public AuthResponse completeMfaLogin(
             MfaLoginRequest request) {
+        log.info("MFA login attempt for {}", request.email());
 
         User user =
                 userRepository.findByEmail(
                                 request.email())
-                        .orElseThrow();
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException("User not found"));
 
         boolean valid =
                 mfaService.verify(
@@ -249,8 +267,9 @@ public class AuthService {
                         request.code());
 
         if(!valid) {
+            log.warn("Invalid MFA login for {}", request.email());
 
-            throw new RuntimeException(
+            throw new BadRequestException(
                     "Invalid MFA code");
         }
 
@@ -262,6 +281,7 @@ public class AuthService {
         String refreshToken =
                 UUID.randomUUID()
                         .toString();
+        log.info("User {} logged in using MFA", user.getEmail());
 
         return new AuthResponse(
                 accessToken,

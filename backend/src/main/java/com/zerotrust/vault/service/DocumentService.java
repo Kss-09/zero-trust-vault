@@ -6,6 +6,7 @@ import com.zerotrust.vault.dto.document.UploadResponse;
 import com.zerotrust.vault.entity.Document;
 import com.zerotrust.vault.entity.User;
 import com.zerotrust.vault.exception.DocumentNotFoundException;
+import com.zerotrust.vault.exception.custom.ResourceNotFoundException;
 import com.zerotrust.vault.repository.DocumentRepository;
 import com.zerotrust.vault.repository.UserRepository;
 import com.zerotrust.vault.security.CurrentUserUtil;
@@ -17,7 +18,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.io.InputStream;
 import java.util.UUID;
 
@@ -29,6 +31,8 @@ public class DocumentService {
     private final DocumentRepository documentRepository;
     private final MinioService minioService;
     private final AuditLogService auditLogService;
+    private final AuthService authService;
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     @Transactional
     public UploadResponse uploadDocument(
@@ -45,7 +49,8 @@ public class DocumentService {
         User user =
                 userRepository.findById(
                                 CurrentUserUtil.getUserId())
-                        .orElseThrow();
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException("User not found"));
 
         String objectKey =
                 minioService.generateObjectKey(
@@ -83,6 +88,7 @@ public class DocumentService {
                 saved,
                 "UPLOAD",
                 request);
+        log.info("File '{}' uploaded successfully", document.getId());
 
         return new UploadResponse(
                 saved.getId(),
@@ -152,6 +158,7 @@ public class DocumentService {
             UUID documentId,
             HttpServletRequest request)
             throws Exception {
+        log.info("Downloading document {}", documentId);
 
         UUID userId =
                 CurrentUserUtil.getUserId();
@@ -180,6 +187,7 @@ public class DocumentService {
             UUID documentId,
             HttpServletRequest request)
             throws Exception {
+        log.info("Deleting document {}", documentId);
 
         UUID userId =
                 CurrentUserUtil.getUserId();

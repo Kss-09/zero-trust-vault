@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+//import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import {
@@ -16,7 +16,7 @@ import Navbar from "../components/Navbar";
 
 export default function UploadPage() {
 
-    const navigate = useNavigate();
+    //const navigate = useNavigate();
 
     const [file, setFile] =
         useState(null);
@@ -136,6 +136,7 @@ export default function UploadPage() {
                 file.type
             );
 
+            console.log("Access Token:", accessToken);
             await uploadDocument(
                 formData,
                 accessToken
@@ -148,15 +149,10 @@ export default function UploadPage() {
             setFile(null);
 
         } catch (error) {
-
-            console.error(
-                error
-            );
-
-            toast.error(
-                "Upload failed"
-            );
-
+            console.error(error);
+            console.error(error.response);
+            console.error(error.response?.data);
+            toast.error("Upload failed");
         } finally {
 
             setUploading(
