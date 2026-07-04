@@ -1,11 +1,10 @@
 package com.zerotrust.vault.service;
 
 import io.minio.*;
-import io.minio.errors.ErrorResponseException;
-import io.minio.messages.Item;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.io.InputStream;
 import java.util.UUID;
 
@@ -14,6 +13,7 @@ import java.util.UUID;
 public class MinioService {
 
     private final MinioClient minioClient;
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private static final String BUCKET = "vault-files";
 
@@ -35,6 +35,7 @@ public class MinioService {
             long size,
             String contentType) throws Exception {
 
+
         minioClient.putObject(
                 PutObjectArgs.builder()
                         .bucket(BUCKET)
@@ -43,10 +44,12 @@ public class MinioService {
                         .contentType(contentType)
                         .build()
         );
+        log.info("Uploading object {} to MinIO", objectKey);
     }
 
     public InputStream downloadFile(
             String objectKey) throws Exception {
+        log.info("Downloading object {} from MinIO", objectKey);
 
         return minioClient.getObject(
                 GetObjectArgs.builder()
@@ -58,6 +61,7 @@ public class MinioService {
 
     public void deleteFile(
             String objectKey) throws Exception {
+        log.info("Deleting object {} from MinIO", objectKey);
 
         minioClient.removeObject(
                 RemoveObjectArgs.builder()

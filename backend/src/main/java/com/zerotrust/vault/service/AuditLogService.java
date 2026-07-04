@@ -7,14 +7,16 @@ import com.zerotrust.vault.repository.AuditLogRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 @RequiredArgsConstructor
 public class AuditLogService {
 
     private final AuditLogRepository auditLogRepository;
+    private static final Logger log =
+            LoggerFactory.getLogger(AuditLogService.class);
 
     public void log(
             User user,
@@ -35,11 +37,27 @@ public class AuditLogService {
                         .document(document)
                         .action(action)
                         .ipAddress(ipAddress)
-                        .userAgent(
-                                request.getHeader("User-Agent"))
+                        .userAgent(request.getHeader("User-Agent"))
                         .metadata("{}")
                         .build();
 
-        auditLogRepository.save(auditLog);
+        try {
+
+            auditLogRepository.save(auditLog);
+
+            log.info(
+                    "Audit event '{}' recorded for user {}",
+                    action,
+                    user.getEmail());
+
+        } catch (Exception ex) {
+
+            log.error(
+                    "Failed to record audit event '{}'",
+                    action,
+                    ex);
+
+            throw ex;
+        }
     }
 }

@@ -34,3 +34,9 @@ minio:
   secret-key: ${MINIO_SECRET_KEY}
   bucket-name: vault-files
 
+logging:
+  level:
+    org:
+      springframework:
+        security: DEBUG
+

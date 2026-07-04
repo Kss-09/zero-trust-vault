@@ -6,7 +6,6 @@ import com.zerotrust.vault.dto.document.UploadResponse;
 import com.zerotrust.vault.service.DocumentService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -96,15 +95,21 @@ public class DocumentController {
             @RequestParam String mimeType,
             HttpServletRequest request)
             throws Exception {
+        System.out.println("Upload endpoint reached");
+        try {
+            return documentService.uploadDocument(
+                    file,
+                    encryptedAesKey,
+                    keyIv,
+                    iv,
+                    checksum,
+                    fileName,
+                    mimeType,
+                    request);
 
-        return documentService.uploadDocument(
-                file,
-                encryptedAesKey,
-                keyIv,
-                iv,
-                checksum,
-                fileName,
-                mimeType,
-                request);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw e;
+        }
     }
 }
