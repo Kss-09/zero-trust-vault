@@ -1,72 +1,155 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { MdEmail, MdLock } from "react-icons/md";
+import toast from "react-hot-toast";
+
+import AuthLayout from "../components/layout/AuthLayout";
+import Input from "../components/ui/Input";
+import Button from "../components/ui/Button";
+
 import { register } from "../api/authApi";
 
 export default function RegisterPage() {
 
-    const [email, setEmail] =
-        useState("");
+    const navigate = useNavigate();
 
-    const [password, setPassword] =
-        useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+
+    const [loading, setLoading] = useState(false);
 
     async function handleRegister() {
 
+        if (password !== confirmPassword) {
+
+            toast.error("Passwords do not match");
+
+            return;
+        }
+
         try {
+
+            setLoading(true);
 
             await register({
                 email,
                 password
             });
 
-            alert(
-                "Registration successful"
-            );
+            toast.success("Registration successful");
 
-        } catch {
+            navigate("/login");
 
-            alert(
-                "Registration failed"
-            );
+        } catch (error) {
+
+            console.error(error);
+
+            toast.error("Registration failed");
+
+        } finally {
+
+            setLoading(false);
         }
     }
 
     return (
 
-        <div className="min-h-screen flex items-center justify-center">
+        <AuthLayout
+            title="Create Account"
+            subtitle="Create your secure vault account">
 
-            <div className="border p-8 rounded w-96">
+            <div className="space-y-5">
 
-                <h1 className="text-2xl font-bold mb-4">
-                    Register
-                </h1>
+                <div className="relative">
 
-                <input
-                    value={email}
-                    onChange={e =>
-                        setEmail(e.target.value)}
-                    placeholder="Email"
-                    className="border p-2 w-full mb-3"
-                />
+                    <MdEmail
+                        className="absolute left-4 top-4 text-gray-400"
+                        size={22}
+                    />
 
-                <input
-                    type="password"
-                    value={password}
-                    onChange={e =>
-                        setPassword(e.target.value)}
-                    placeholder="Password"
-                    className="border p-2 w-full mb-3"
-                />
+                    <div className="pl-8">
 
-                <button
+                        <Input
+                            placeholder="Email"
+                            value={email}
+                            onChange={(e) =>
+                                setEmail(e.target.value)
+                            }
+                        />
+
+                    </div>
+
+                </div>
+
+                <div className="relative">
+
+                    <MdLock
+                        className="absolute left-4 top-4 text-gray-400"
+                        size={22}
+                    />
+
+                    <div className="pl-8">
+
+                        <Input
+                            type="password"
+                            placeholder="Password"
+                            value={password}
+                            onChange={(e) =>
+                                setPassword(e.target.value)
+                            }
+                        />
+
+                    </div>
+
+                </div>
+
+                <div className="relative">
+
+                    <MdLock
+                        className="absolute left-4 top-4 text-gray-400"
+                        size={22}
+                    />
+
+                    <div className="pl-8">
+
+                        <Input
+                            type="password"
+                            placeholder="Confirm Password"
+                            value={confirmPassword}
+                            onChange={(e) =>
+                                setConfirmPassword(e.target.value)
+                            }
+                        />
+
+                    </div>
+
+                </div>
+
+                <Button
                     onClick={handleRegister}
-                    className="bg-black text-white px-4 py-2 rounded w-full">
+                    disabled={loading}>
 
-                    Register
+                    {loading ? "Creating Account..." : "Register"}
 
-                </button>
+                </Button>
+
+                <div className="text-center text-sm">
+
+                    Already have an account?{" "}
+
+                    <Link
+                        to="/login"
+                        className="text-blue-600 hover:underline">
+
+                        Login
+
+                    </Link>
+
+                </div>
 
             </div>
 
-        </div>
+        </AuthLayout>
     );
 }

@@ -11,11 +11,7 @@ export default function Navbar() {
 
         <div
             className="
-            flex
-            justify-between
-            items-center
-            p-4
-            border-b">
+            sticky top-0 z-50 h-[70px] bg-white border-b shadow flex justify-between items-center px-6">
 
             <div
                 className="
@@ -40,12 +36,7 @@ export default function Navbar() {
 
             <button
                 onClick={logout}
-                className="
-                bg-black
-                text-white
-                px-4
-                py-2
-                rounded">
+                className="border hover:bg-gray-100 rounded-xl px-5 py-2.5 transition">
 
                 Logout
 

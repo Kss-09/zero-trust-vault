@@ -165,7 +165,7 @@ export default function UploadPage() {
         <>
             <Navbar />
 
-            <div className="max-w-3xl mx-auto p-8">
+            <div className="max-w-7xl mx-auto px-6">
 
                 <h1 className="text-3xl font-bold mb-6">
 
@@ -173,7 +173,7 @@ export default function UploadPage() {
 
                 </h1>
 
-                <div className="border rounded-lg p-6">
+                <div className="rounded-2xl border bg-white shadow-sm hover:shadow-lg transition duration-300 p-6">
 
                     <input
                         type="file"
@@ -187,13 +187,7 @@ export default function UploadPage() {
                     <button
                         onClick={handleUpload}
                         disabled={uploading}
-                        className="
-                        mt-4
-                        bg-black
-                        text-white
-                        px-4
-                        py-2
-                        rounded">
+                        className="mt-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 font-medium transition">
 
                         {
                             uploading
