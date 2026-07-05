@@ -15,6 +15,7 @@ import {
     downloadDocument,
     deleteDocument
 } from "../api/documentApi";
+import toast from "react-hot-toast";
 
 export default function VaultPage() {
 
@@ -148,7 +149,7 @@ export default function VaultPage() {
                 error
             );
 
-            alert(
+            toast.error(
                 "Failed to decrypt file"
             );
         }
@@ -187,7 +188,7 @@ export default function VaultPage() {
                 error
             );
 
-            alert(
+            toast.error(
                 "Delete failed"
             );
         }
@@ -198,7 +199,7 @@ export default function VaultPage() {
         <>
             <Navbar />
 
-            <div className="max-w-5xl mx-auto p-8">
+            <div className="max-w-7xl mx-auto px-6">
 
                 <div className="flex justify-between items-center mb-8">
 
@@ -219,7 +220,7 @@ export default function VaultPage() {
                 {!loading &&
                     documents.length === 0 && (
 
-                        <div className="border rounded p-6 text-center">
+                        <div className="rounded-2xl border bg-white shadow-sm hover:shadow-lg transition duration-300 p-6 text-center">
 
                             No documents uploaded yet.
 
@@ -283,12 +284,7 @@ export default function VaultPage() {
                                                 doc
                                             )
                                         }
-                                        className="
-                                        bg-black
-                                        text-white
-                                        px-4
-                                        py-2
-                                        rounded">
+                                        className="border hover:bg-gray-100 rounded-xl px-5 py-2.5 transition">
 
                                         Download
 
@@ -300,12 +296,7 @@ export default function VaultPage() {
                                                 doc.id
                                             )
                                         }
-                                        className="
-                                        bg-red-600
-                                        text-white
-                                        px-4
-                                        py-2
-                                        rounded">
+                                        className="bg-red-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 font-medium transition">
 
                                         Delete
 
