@@ -11,7 +11,7 @@ import RegisterPage from "../pages/RegisterPage";
 import MfaPage from "../pages/MfaPage";
 import VaultPage from "../pages/VaultPage";
 import UploadPage from "../pages/UploadPage";
-
+import NotFoundPage from "../pages/NotFoundPage";
 import ProtectedRoute from "../components/ProtectedRoute";
 
 export default function AppRouter() {
@@ -72,6 +72,16 @@ export default function AppRouter() {
 
                         </ProtectedRoute>
                     }
+                />
+
+                <Route
+
+                    path="*"
+
+                    element={
+                        <NotFoundPage />
+                    }
+
                 />
 
             </Routes>

@@ -56,7 +56,7 @@ export default function LoginPage() {
                 response.refreshToken
             );
 
-            toast.success("Login successful");
+            toast.success(`Welcome back, ${email}!`);
 
             navigate("/vault");
 
