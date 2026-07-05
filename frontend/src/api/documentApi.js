@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API =
-    "http://localhost:8080/api";
+    import.meta.env.VITE_API_URL;
 
 export async function uploadDocument(
     formData,

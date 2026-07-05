@@ -37,7 +37,7 @@ export default function RegisterPage() {
                 password
             });
 
-            toast.success("Registration successful");
+            toast.success("Account created successfully");
 
             navigate("/login");
 

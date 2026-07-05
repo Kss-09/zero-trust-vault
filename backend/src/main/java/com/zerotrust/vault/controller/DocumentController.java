@@ -60,21 +60,21 @@ public class DocumentController {
                 .body(bytes);
     }
 
-//    @DeleteMapping("/{id}")
-//    @Operation(summary = "Delete Document")
-//    public ResponseEntity<Void> delete(
-//
-//            @PathVariable UUID id,
-//            HttpServletRequest request)
-//            throws Exception {
-//
-//        documentService.deleteDocument(
-//                id,
-//                request);
-//
-//        return ResponseEntity.noContent()
-//                .build();
-//    }
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete Document")
+    public ResponseEntity<Void> delete(
+
+            @PathVariable UUID id,
+            HttpServletRequest request)
+            throws Exception {
+
+        documentService.deleteDocument(
+                id,
+                request);
+
+        return ResponseEntity.noContent()
+                .build();
+    }
 
     @GetMapping
     @Operation(summary = "List Document")
