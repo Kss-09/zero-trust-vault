@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { MdEmail, MdLock } from "react-icons/md";
+import toast from "react-hot-toast";
+
+import AuthLayout from "../components/layout/AuthLayout";
+import Input from "../components/ui/Input";
+import Button from "../components/ui/Button";
 
 import { login, getSalt } from "../api/authApi";
 import { useAuth } from "../context/AuthContext";
@@ -8,21 +14,19 @@ export default function LoginPage() {
 
     const navigate = useNavigate();
 
-    const { login: authLogin } =
-        useAuth();
+    const { login: authLogin } = useAuth();
 
-    const [email, setEmail] =
-        useState("");
-
-    const [password, setPassword] =
-        useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
 
     async function handleLogin() {
 
         try {
 
-            const saltResponse =
-                await getSalt(email);
+            setLoading(true);
+
+            const saltResponse = await getSalt(email);
 
             localStorage.setItem(
                 "salt",
@@ -34,29 +38,25 @@ export default function LoginPage() {
                 email
             );
 
-            const response =
-                await login({
-                    email,
-                    password
-                });
+            const response = await login({
+                email,
+                password
+            });
 
-            if (
-                response.mfaRequired
-            ) {
+            if (response.mfaRequired) {
 
                 navigate("/mfa");
-
                 return;
             }
 
-            authLogin(
-                response.accessToken
-            );
+            authLogin(response.accessToken);
 
             localStorage.setItem(
                 "refreshToken",
                 response.refreshToken
             );
+
+            toast.success(`Welcome back, ${email}!`);
 
             navigate("/vault");
 
@@ -64,58 +64,91 @@ export default function LoginPage() {
 
             console.error(error);
 
-            alert(
-                "Login failed"
-            );
+            toast.error("Invalid email or password");
+
+        } finally {
+
+            setLoading(false);
         }
     }
 
     return (
 
-        <div className="min-h-screen flex items-center justify-center">
+        <AuthLayout
+            title="Welcome Back"
+            subtitle="Sign in to your Zero Trust Vault">
 
-            <div className="border rounded p-8 w-96">
+            <div className="space-y-5">
 
-                <h1 className="text-2xl font-bold mb-4">
-                    Login
-                </h1>
+                <div className="relative">
 
-                <input
-                    value={email}
-                    onChange={(e) =>
-                        setEmail(
-                            e.target.value
-                        )
-                    }
-                    placeholder="Email"
-                    className="border p-2 w-full mb-3"
-                />
+                    <MdEmail
+                        className="absolute left-4 top-4 text-gray-400"
+                        size={22}
+                    />
 
-                <input
-                    type="password"
-                    value={password}
-                    onChange={(e) =>
-                        setPassword(
-                            e.target.value
-                        )
-                    }
-                    placeholder="Password"
-                    className="border p-2 w-full mb-3"
-                />
+                    <div className="pl-8">
 
-                <button
+                        <Input
+                            placeholder="Email"
+                            value={email}
+                            onChange={(e) =>
+                                setEmail(e.target.value)
+                            }
+                        />
+
+                    </div>
+
+                </div>
+
+                <div className="relative">
+
+                    <MdLock
+                        className="absolute left-4 top-4 text-gray-400"
+                        size={22}
+                    />
+
+                    <div className="pl-8">
+
+                        <Input
+                            type="password"
+                            placeholder="Password"
+                            value={password}
+                            onChange={(e) =>
+                                setPassword(e.target.value)
+                            }
+                        />
+
+                    </div>
+
+                </div>
+
+                <div className="text-right">
+
+                    <button
+                        className="text-sm text-blue-600 hover:underline">
+
+                        Forgot Password?
+
+                    </button>
+
+                </div>
+
+                <Button
                     onClick={handleLogin}
-                    className="bg-black text-white px-4 py-2 rounded w-full">
+                    disabled={loading}>
 
-                    Login
+                    {loading ? "Signing In..." : "Login"}
 
-                </button>
+                </Button>
 
-                <div className="mt-4 text-center">
+                <div className="text-center text-sm">
+
+                    Don't have an account?{" "}
 
                     <Link
                         to="/register"
-                        className="underline">
+                        className="text-blue-600 hover:underline">
 
                         Register
 
@@ -125,6 +158,6 @@ export default function LoginPage() {
 
             </div>
 
-        </div>
+        </AuthLayout>
     );
 }

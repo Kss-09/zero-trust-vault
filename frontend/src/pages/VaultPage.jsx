@@ -1,20 +1,40 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import {
+    FaDatabase,
+    FaFileAlt,
+    FaClock,
+    FaCloudUploadAlt
+} from "react-icons/fa";
 
 import Navbar from "../components/Navbar";
 
+import SearchBar from "../components/dashboard/SearchBar";
+import FileCard from "../components/dashboard/FileCard";
+import StatCard from "../components/dashboard/StatCard";
+
+import Spinner from "../components/ui/Spinner";
+import EmptyState from "../components/ui/EmptyState";
+
 import {
+
     deriveKey,
     decryptFileKey,
     decryptFile,
     saveFile
+
 } from "../crypto/cryptoUtils";
 
 import {
+
     getDocuments,
     getMetadata,
     downloadDocument,
     deleteDocument
+
 } from "../api/documentApi";
+import PasswordModal from "../components/common/PasswordModal";
+import toast from "react-hot-toast";
 
 export default function VaultPage() {
 
@@ -24,9 +44,21 @@ export default function VaultPage() {
     const [loading, setLoading] =
         useState(true);
 
+    const [search, setSearch] =
+        useState("");
+
+    const [sort, setSort] =
+        useState("newest");
+
+    const [showPasswordModal, setShowPasswordModal] =
+        useState(false);
+
+    const [selectedDocument, setSelectedDocument] =
+        useState(null);
+
     useEffect(() => {
 
-        async function loadDocuments() {
+        async function fetchDocuments() {
 
             try {
 
@@ -46,73 +78,201 @@ export default function VaultPage() {
 
             } catch (error) {
 
-                console.error(
-                    error
-                );
+                console.error(error);
 
             } finally {
 
-                setLoading(
-                    false
-                );
+                setLoading(false);
+
             }
+
         }
 
-        loadDocuments();
+        fetchDocuments();
 
     }, []);
 
     async function refreshDocuments() {
 
-        const token =
-            localStorage.getItem(
-                "accessToken"
-            );
-
-        const data =
-            await getDocuments(
-                token
-            );
-
-        setDocuments(
-            data.content || []
-        );
-    }
-
-    async function handleDownload(
-        doc
-    ) {
-
         try {
-
-            const password =
-                prompt(
-                    "Enter your vault password"
-                );
-
-            if (!password) {
-                return;
-            }
-
-            const salt =
-                localStorage.getItem(
-                    "salt"
-                );
 
             const token =
                 localStorage.getItem(
                     "accessToken"
                 );
 
+            const data =
+                await getDocuments(
+                    token
+                );
+
+            setDocuments(
+                data.content || []
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+    const filteredDocuments =
+        useMemo(() => {
+
+            let filtered =
+                [...documents];
+
+            if (search.trim()) {
+
+                filtered =
+                    filtered.filter(doc =>
+                        doc.fileName
+                            .toLowerCase()
+                            .includes(
+                                search.toLowerCase()
+                            )
+                    );
+
+            }
+
+            switch (sort) {
+
+                case "name":
+
+                    filtered.sort(
+                        (a, b) =>
+                            a.fileName.localeCompare(
+                                b.fileName
+                            )
+                    );
+
+                    break;
+
+                case "size":
+
+                    filtered.sort(
+                        (a, b) =>
+                            b.fileSizeBytes -
+                            a.fileSizeBytes
+                    );
+
+                    break;
+
+                case "oldest":
+
+                    filtered.sort(
+                        (a, b) =>
+                            new Date(a.createdAt) -
+                            new Date(b.createdAt)
+                    );
+
+                    break;
+
+                default:
+
+                    filtered.sort(
+                        (a, b) =>
+                            new Date(b.createdAt) -
+                            new Date(a.createdAt)
+                    );
+
+            }
+
+            return filtered;
+
+        }, [
+            documents,
+            search,
+            sort
+        ]);
+
+    const totalStorage =
+        useMemo(() => {
+
+            return documents.reduce(
+
+                (total, doc) =>
+                    total + doc.fileSizeBytes,
+
+                0
+
+            );
+
+        }, [documents]);
+
+    const todayUploads =
+        useMemo(() => {
+
+            const today =
+                new Date().toDateString();
+
+            return documents.filter(
+
+                doc =>
+                    new Date(
+                        doc.createdAt
+                    ).toDateString() === today
+
+            ).length;
+
+        }, [documents]);
+
+    const recentUpload =
+
+        documents.length > 0
+
+            ? documents[0].fileName
+
+            : "-";
+
+    function formatStorage(bytes) {
+
+        if (bytes < 1024)
+            return `${bytes} B`;
+
+        if (bytes < 1024 * 1024)
+            return `${(bytes / 1024).toFixed(2)} KB`;
+
+        if (bytes < 1024 * 1024 * 1024)
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+
+        return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+
+    }
+
+    async function handleDownload(document) {
+        setSelectedDocument(document);
+
+        setShowPasswordModal(true);
+
+        return;
+    }
+
+    async function downloadWithPassword(password){
+        if(!password || !selectedDocument) {
+            return;
+        }
+
+        try{
+            setShowPasswordModal(false);
+
+            const salt =
+                localStorage.getItem("salt");
+
+            const token =
+                localStorage.getItem("accessToken");
+
             const metadata =
                 await getMetadata(
-                    doc.id,
+                    document.id,
                     token
                 );
 
             const encryptedBytes =
                 await downloadDocument(
-                    doc.id,
+                    document.id,
                     token
                 );
 
@@ -144,53 +304,84 @@ export default function VaultPage() {
 
         } catch (error) {
 
-            console.error(
-                error
-            );
-
-            alert(
-                "Failed to decrypt file"
-            );
+            console.error(error);
+            toast.error("Failed to decrypt file.");
         }
+
     }
 
-    async function handleDelete(
-        id
-    ) {
+    async function handleDelete(id) {
 
-        const confirmDelete =
-            window.confirm(
-                "Delete this document?"
-            );
+        toast((t) => (
 
-        if (!confirmDelete) {
-            return;
-        }
+            <div className="flex flex-col gap-3">
 
-        try {
+                <p>Delete this document?</p>
 
-            const token =
-                localStorage.getItem(
-                    "accessToken"
-                );
+                <div className="flex gap-2">
 
-            await deleteDocument(
-                id,
-                token
-            );
+                    <button
+                        onClick={async () => {
 
-            await refreshDocuments();
+                            toast.dismiss(t.id);
 
-        } catch (error) {
+                            try {
 
-            console.error(
-                error
-            );
+                                const token =
+                                    localStorage.getItem("accessToken");
 
-            alert(
-                "Delete failed"
-            );
-        }
+                                await deleteDocument(id, token);
+
+                                await refreshDocuments();
+
+                            } catch (error) {
+
+                                console.error(error);
+
+                            }
+
+                        }}
+                        className="bg-red-600 text-white px-3 py-1 rounded">
+
+                        Delete
+
+                    </button>
+
+                    <button
+                        onClick={() => toast.dismiss(t.id)}
+                        className="border px-3 py-1 rounded">
+
+                        Cancel
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        ));
+
+    }
+
+    if (loading) {
+
+        return (
+
+            <>
+                <Navbar />
+
+                <div className="max-w-7xl mx-auto px-6 py-10">
+
+                    <Spinner
+                        text="Loading your secure vault..."
+                    />
+
+                </div>
+
+            </>
+
+        );
+
     }
 
     return (
@@ -198,130 +389,177 @@ export default function VaultPage() {
         <>
             <Navbar />
 
-            <div className="max-w-5xl mx-auto p-8">
+            <div className="max-w-7xl mx-auto px-6 py-8">
 
-                <div className="flex justify-between items-center mb-8">
+                <div className="mb-10">
 
-                    <h1 className="text-3xl font-bold">
+                    <h1 className="text-4xl font-bold text-slate-900">
+
                         My Vault
+
                     </h1>
+
+                    <p className="text-slate-500 mt-2">
+
+                        Securely manage your encrypted documents.
+
+                    </p>
 
                 </div>
 
-                {loading && (
+                <div
+                    className="
+                        grid
+                        grid-cols-1
+                        md:grid-cols-2
+                        xl:grid-cols-4
+                        gap-6
+                        mb-8
+                    "
+                >
 
-                    <div>
-                        Loading...
-                    </div>
+                    <StatCard
+                        title="Files"
+                        value={documents.length}
+                        icon={<FaFileAlt />}
+                        color="bg-blue-100 text-blue-600"
+                    />
 
-                )}
+                    <StatCard
+                        title="Storage Used"
+                        value={formatStorage(totalStorage)}
+                        icon={<FaDatabase />}
+                        color="bg-green-100 text-green-600"
+                    />
 
-                {!loading &&
-                    documents.length === 0 && (
+                    <StatCard
+                        title="Today's Uploads"
+                        value={todayUploads}
+                        icon={<FaCloudUploadAlt />}
+                        color="bg-yellow-100 text-yellow-600"
+                    />
 
-                        <div className="border rounded p-6 text-center">
+                    <StatCard
+                        title="Recent Upload"
+                        value={
+                            recentUpload.length > 20
+                                ? recentUpload.substring(0, 20) + "..."
+                                : recentUpload
+                        }
+                        icon={<FaClock />}
+                        color="bg-purple-100 text-purple-600"
+                    />
 
-                            No documents uploaded yet.
+                </div>
+
+                <div className="mb-8">
+
+                    <SearchBar
+                        search={search}
+                        setSearch={setSearch}
+                        sort={sort}
+                        setSort={setSort}
+                    />
+
+                </div>
+
+                {
+
+                    documents.length === 0 ? (
+
+                        <EmptyState />
+
+                    ) : filteredDocuments.length === 0 ? (
+
+                        <div
+                            className="
+                bg-white
+                border
+                rounded-2xl
+                p-10
+                text-center
+            "
+                        >
+
+                            <h2
+                                className="
+                    text-2xl
+                    font-semibold
+                "
+                            >
+
+                                No matching documents
+
+                            </h2>
+
+                            <p className="text-slate-500 mt-2">
+
+                                Try another search keyword.
+
+                            </p>
 
                         </div>
 
-                    )}
+                    ) : (
 
-                <div className="grid gap-4">
+                        <div
+                            className="
+                grid
+                grid-cols-1
+                md:grid-cols-2
+                xl:grid-cols-3
+                gap-6
+            "
+                        >
 
-                    {documents.map(
-                        (doc) => (
+                            {
 
-                            <div
-                                key={doc.id}
-                                className="
-                                border
-                                rounded-lg
-                                p-4
-                                shadow-sm
-                                flex
-                                justify-between
-                                items-center">
+                                filteredDocuments.map(
 
-                                <div>
+                                    (document) => (
 
-                                    <h2 className="font-semibold">
+                                        <FileCard
 
-                                        {doc.fileName}
+                                            key={document.id}
 
-                                    </h2>
+                                            document={document}
 
-                                    <p className="text-sm text-gray-500">
+                                            onDownload={handleDownload}
 
-                                        Size:
-                                        {" "}
-                                        {doc.fileSizeBytes}
-                                        {" "}
-                                        bytes
+                                            onDelete={handleDelete}
 
-                                    </p>
+                                        />
 
-                                    <p className="text-sm text-gray-500">
+                                    )
 
-                                        Uploaded:
-                                        {" "}
-                                        {
-                                            new Date(
-                                                doc.createdAt
-                                            ).toLocaleString()
-                                        }
+                                )
 
-                                    </p>
+                            }
 
-                                </div>
+                        </div>
 
-                                <div className="flex gap-2">
+                    )
 
-                                    <button
-                                        onClick={() =>
-                                            handleDownload(
-                                                doc
-                                            )
-                                        }
-                                        className="
-                                        bg-black
-                                        text-white
-                                        px-4
-                                        py-2
-                                        rounded">
-
-                                        Download
-
-                                    </button>
-
-                                    <button
-                                        onClick={() =>
-                                            handleDelete(
-                                                doc.id
-                                            )
-                                        }
-                                        className="
-                                        bg-red-600
-                                        text-white
-                                        px-4
-                                        py-2
-                                        rounded">
-
-                                        Delete
-
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                        )
-                    )}
-
-                </div>
+                }
 
             </div>
+            <PasswordModal
 
+                open={showPasswordModal}
+
+                title="Enter Vault Password"
+
+                loading={false}
+
+                onCancel={() =>
+                    setShowPasswordModal(false)
+                }
+
+                onConfirm={downloadWithPassword}
+
+            />
         </>
+
     );
+
 }

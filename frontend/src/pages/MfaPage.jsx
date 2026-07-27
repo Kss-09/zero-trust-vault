@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { mfaLogin } from "../api/authApi";
 import { useAuth } from "../context/AuthContext";
+import toast from "react-hot-toast";
 
 export default function MfaPage() {
 
@@ -46,7 +47,7 @@ export default function MfaPage() {
 
             console.error(error);
 
-            alert(
+            toast.error(
                 "Invalid MFA code"
             );
         }
@@ -56,7 +57,7 @@ export default function MfaPage() {
 
         <div className="min-h-screen flex items-center justify-center">
 
-            <div className="border rounded p-8 w-96">
+            <div className="rounded-2xl border bg-white shadow-sm hover:shadow-lg transition duration-300 p-8 w-96">
 
                 <h1 className="text-2xl font-bold mb-4">
                     MFA Verification
@@ -70,12 +71,12 @@ export default function MfaPage() {
                         )
                     }
                     placeholder="6 Digit Code"
-                    className="border p-2 w-full mb-3"
+                    className="w-full rounded-xl border border-gray-300 px-4 py-3 mb-3 focus:ring-2 focus:ring-blue-500 outline-none"
                 />
 
                 <button
                     onClick={handleVerify}
-                    className="bg-black text-white px-4 py-2 rounded w-full">
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 py-2.5 font-medium transition">
 
                     Verify
 
